@@ -1,0 +1,14 @@
+name = "seokwoo-portfolio-admin"
+main = "worker/admin.mjs"
+compatibility_date = "2026-12-29"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "www.jangsw.com/admin", zone_name = "jangsw.com" },
+  { pattern = "www.jangsw.com/admin/*", zone_name = "jangsw.com" }
+]
+[assets]
+directory = "./admin"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
