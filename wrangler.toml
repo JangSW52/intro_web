@@ -7,6 +7,14 @@ routes = [
   { pattern = "www.jangsw.com/admin", zone_name = "jangsw.com" },
   { pattern = "www.jangsw.com/admin/*", zone_name = "jangsw.com" }
 ]
+
+[durable_objects]
+bindings = [{ name = "ADMIN_AUTH", class_name = "AdminAuth" }]
+
+[[migrations]]
+tag = "admin-auth-sqlite-v1"
+new_sqlite_classes = ["AdminAuth"]
+
 [assets]
 directory = "./admin"
 binding = "ASSETS"
