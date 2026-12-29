@@ -66,3 +66,30 @@ test('list reports existing translation',async()=>{
  const result=await list(api,snap);
  assert.equal(result.specs[0].translation,true);
 });
+test('About can be read in both languages and saved without changing a post/spec index',async()=>{
+ const {api,calls,snap}=fake();
+ snap.paths.set('data/about/ko.md','about-ko');
+ assert.equal(contentPath('about','ko.md'),'data/about/ko.md');
+ assert.equal(contentPath('about','en.md'),'data/about/en.md');
+ assert.throws(()=>contentPath('about','other.md'));
+ const content='---\nname: 장석우\nrole: BUILDER · DEVELOPER\nheadline: 안녕하세요!\n---\n\n소개';
+ assert.equal(validateContent('about',content).headline,'안녕하세요!');
+ assert.throws(()=>validateContent('about',post));
+ await assert.rejects(mutate(api,snap,{kind:'about',name:'ko.md',action:'delete',revision}),{status:400});
+ await mutate(api,snap,{kind:'about',name:'ko.md',action:'save',revision,content});
+ const entries=calls.find(c=>c.path==='/git/trees').body.tree;
+ assert.deepEqual(entries,[{path:'data/about/ko.md',mode:'100644',type:'blob',content}]);
+ assert.deepEqual((await list(api,snap)).about.map(x=>x.name),['ko.md','en.md']);
+});
+test('edit and delete existing blog posts keep the index consistent',async()=>{
+ const {api,calls,snap}=fake();
+ snap.paths.set('data/posts/old.md','old');
+ await mutate(api,snap,{kind:'post',name:'old.md',action:'save',revision,content:post});
+ let entries=calls.find(c=>c.path==='/git/trees').body.tree;
+ assert.deepEqual(readIndex(entries[1].content),[{name:'old.md',title:'새 글'}]);
+ calls.length=0;
+ await mutate(api,snap,{kind:'post',name:'old.md',action:'delete',revision});
+ entries=calls.find(c=>c.path==='/git/trees').body.tree;
+ assert.equal(entries[0].sha,null);
+ assert.equal(readIndex(entries[1].content).length,0);
+});

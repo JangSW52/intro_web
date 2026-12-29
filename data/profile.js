@@ -7,8 +7,7 @@ window.PROFILE_DATA = {
     "email": "janghh1228@gm.gist.ac.kr",
     "emails": [
         "janghh1228@gm.gist.ac.kr",
-        "janghh1228@gmail.com",
-        "jang1228@rootive.org"
+        "janghh1228@gmail.com"
     ],
     "phone": "",
     "location": "대한민국 광주",
@@ -17,17 +16,33 @@ window.PROFILE_DATA = {
     "linkedin_url": "",
     "instagram_url": "",
     "social_links": [
-        { "name": "GitHub", "url": "https://github.com/JangSW52" },
-        { "name": "LinkedIn", "url": "https://www.linkedin.com/in/jangsw" },
-        { "name": "Notion", "url": "https://jangsw52.notion.site/3ce06524c5d78049911ff3cf6941b24d" },
-        { "name": "Instagram", "url": "https://www.instagram.com/jangsw52/" }
+        {
+            "name": "GitHub",
+            "url": "https://github.com/JangSW52"
+        },
+        {
+            "name": "LinkedIn",
+            "url": "https://www.linkedin.com/in/jangsw"
+        },
+        {
+            "name": "Instagram",
+            "url": "https://www.instagram.com/jangsw52/"
+        }
     ],
-    "notion_url": "https://jangsw52.notion.site/3ce06524c5d78049911ff3cf6941b24d",
     "profile_image": "data/face.jpg",
-    "headline": "AI, 앱, 백엔드와 다양한 기술을 연결해 아이디어를 실제 제품으로 완성합니다.",
-    "target_role": "Product Engineer · Software Engineer",
-    "core_strengths": ["End-to-end 제품 개발", "AI·Vision 파이프라인", "인터랙티브 그래픽스"],
-    "interests": ["AI Agent", "Computer Vision", "Product Engineering", "Computer Graphics"],
+    "headline": "안녕하세요, 광주과학기술원 전기전자컴퓨터공학과 25학번 장석우입니다!",
+    "target_role": "BUILDER · DEVELOPER",
+    "core_strengths": [
+        "End-to-end 제품 개발",
+        "AI·Vision 파이프라인",
+        "인터랙티브 그래픽스"
+    ],
+    "interests": [
+        "AI Agent",
+        "Computer Vision",
+        "Product Engineering",
+        "Computer Graphics"
+    ],
     "education": [
         {
             "school": "광주과학기술원",
@@ -55,13 +70,41 @@ window.PROFILE_DATA = {
         }
     ],
     "skills": {
-        "프로그래밍 언어": ["JavaScript", "TypeScript", "Python", "C++"],
-        "프레임워크": ["React", "React Native", "Django", "FastAPI"],
-        "데이터베이스": ["MySQL"],
-        "인공지능·데이터": ["Machine Learning", "Computer Vision", "MediaPipe", "AI Agent"],
-        "서버·클라우드": ["Linux", "Docker", "Web Server"],
-        "개발 도구": ["Git", "GitHub", "VS Code"],
-        "협업 도구": ["Notion", "Figma"]
+        "프로그래밍 언어": [
+            "JavaScript",
+            "TypeScript",
+            "Python",
+            "C++"
+        ],
+        "프레임워크": [
+            "React",
+            "React Native",
+            "Django",
+            "FastAPI"
+        ],
+        "데이터베이스": [
+            "MySQL"
+        ],
+        "인공지능·데이터": [
+            "Machine Learning",
+            "Computer Vision",
+            "MediaPipe",
+            "AI Agent"
+        ],
+        "서버·클라우드": [
+            "Linux",
+            "Docker",
+            "Web Server"
+        ],
+        "개발 도구": [
+            "Git",
+            "GitHub",
+            "VS Code"
+        ],
+        "협업 도구": [
+            "Notion",
+            "Figma"
+        ]
     },
     "languages": [],
     "optional": {

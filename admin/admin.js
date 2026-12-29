@@ -3,9 +3,10 @@ const fieldsByKind = {
   post: ['title','date','category','summary'],
   spec: ['title','organization','category','date','updated','status','featured','short_description','tags','image','github','demo','award_link','link','link_label'],
   translation: ['title','organization','category','short_description','tags','link_label'],
+  about: ['title','name','role','headline','current','school','major','location','interests','strengths','contact'],
   cv: ['name','role','email','phone','location','github','portfolio']
 };
-const labels = {title:'제목',date:'날짜 (YYYY-MM-DD)',category:'분류',summary:'요약',organization:'기관·팀',updated:'수정일',status:'상태',featured:'대표 노출 (true/false)',short_description:'한 줄 설명',tags:'태그 (쉼표 구분)',image:'대표 이미지 경로',github:'GitHub 주소',demo:'데모 URL',award_link:'수상 링크',link:'관련 링크',link_label:'링크 이름',name:'이름',role:'직책',email:'이메일',phone:'전화번호',location:'위치',portfolio:'웹사이트'};
+const labels = {headline:'소개 문구',current:'현재 활동',school:'학교',major:'전공',interests:'관심 분야 (쉼표 구분)',strengths:'핵심 역량 (쉼표 구분)',contact:'문의 문구',title:'제목',date:'날짜 (YYYY-MM-DD)',category:'분류',summary:'요약',organization:'기관·팀',updated:'수정일',status:'상태',featured:'대표 노출 (true/false)',short_description:'한 줄 설명',tags:'태그 (쉼표 구분)',image:'대표 이미지 경로',github:'GitHub 주소',demo:'데모 URL',award_link:'수상 링크',link:'관련 링크',link_label:'링크 이름',name:'이름',role:'직책',email:'이메일',phone:'전화번호',location:'위치',portfolio:'웹사이트'};
 const today = () => new Date().toISOString().slice(0,10);
 let data, tab = 'post', selected = null, baseline = '', busy = false;
 function split(text) {
@@ -16,7 +17,7 @@ function split(text) {
   return {meta,body:text.slice(m[0].length).replace(/^\r?\n/,'')};
 }
 function serialize() {
-  const meta = [...$('fields').querySelectorAll('input,select')].filter(el => el.value.trim() || selected?.kind === 'cv').map(el => el.name + ': ' + el.value.trim()).join('\n');
+  const meta = [...$('fields').querySelectorAll('input,select')].filter(el => el.value.trim() || ['cv','about'].includes(selected?.kind)).map(el => el.name + ': ' + el.value.trim()).join('\n');
   return '---\n' + meta + '\n---\n\n' + $('body').value.replace(/\s+$/,'') + '\n';
 }
 function dirty() {return selected && serialize() !== baseline;}
@@ -36,9 +37,9 @@ function setBusy(value) {
   for(const el of document.querySelectorAll('button,input,textarea,select')) if(el.id!=='theme')el.disabled=value;
 }
 function listItems() {
-  const items = tab==='post'?data.posts:tab==='spec'?data.specs:data.cv;
-  $('list-title').textContent=({post:'블로그',spec:'수상·활동',cv:'CV'})[tab];
-  $('new').hidden=tab==='cv';
+  const items = tab==='post'?data.posts:tab==='spec'?data.specs:tab==='about'?(data.about||[]):data.cv;
+  $('list-title').textContent=({post:'블로그',spec:'수상·활동',cv:'CV',about:'About'})[tab];
+  $('new').hidden=['cv','about'].includes(tab);
   $('items').replaceChildren();
   for(const item of items.filter(x=>(x.title+' '+x.name).toLowerCase().includes($('search').value.toLowerCase()))) {
     const b=document.createElement('button');b.type='button';b.className='item';b.textContent=item.title;
@@ -53,7 +54,7 @@ function show(doc) {
   const isSpec=['spec','translation'].includes(doc.kind);
   $('languages').hidden=!isSpec || (doc.kind==='spec' && doc.content===null);
   $('ko').classList.toggle('active',doc.kind==='spec');$('en').classList.toggle('active',doc.kind==='translation');
-  $('remove').hidden=doc.kind==='cv'||doc.content===null;
+  $('remove').hidden=['cv','about'].includes(doc.kind)||doc.content===null;
   const {meta,body}=split(doc.content??template(doc.kind));
   $('fields').replaceChildren();
   for(const key of new Set([...fieldsByKind[doc.kind],...Object.keys(meta)])) {
@@ -113,8 +114,8 @@ function appendInline(parent,line) {
 function preview() {
   const root=$('preview');root.replaceChildren();
   const {meta,body}=split(serialize());
-  const headline=document.createElement('h1');headline.textContent=meta.title||meta.name||'';root.append(headline);
-  const desc=document.createElement('p');desc.textContent=[meta.date,meta.organization,meta.role,meta.summary||meta.short_description].filter(Boolean).join(' · ');root.append(desc);
+  const headline=document.createElement('h1');headline.textContent=meta.name||meta.title||'';root.append(headline);
+  const desc=document.createElement('p');desc.textContent=[meta.date,meta.organization,meta.role,meta.headline||meta.summary||meta.short_description].filter(Boolean).join(' · ');root.append(desc);
   let list=null,code=null;
   for(const line of body.split('\n')){
     if(line.startsWith('~~~')||line.startsWith(String.fromCharCode(96).repeat(3))){if(code){code=null;}else{code=document.createElement('pre');root.append(code);}continue;}
@@ -129,7 +130,7 @@ function preview() {
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{if(!data||busy||!mayLeave())return;tab=b.dataset.kind;for(const t of document.querySelectorAll('[data-kind]'))t.setAttribute('aria-pressed',String(t===b));selected=null;$('editor').hidden=true;$('empty').hidden=false;$('search').value='';listItems();});
 $('search').oninput=()=>{if(data)listItems();};
 $('reload').onclick=()=>reload();
-$('new').onclick=()=>{if(!data||busy||!mayLeave())return;const slug=prompt('새 문서의 영문 파일명 (예: research-award)',tab==='spec'?'award-'+today():'post-'+today());if(slug===null)return;if(!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(slug)){notice('영문 소문자, 숫자, 하이픈, 밑줄만 사용하세요.');return;}if((tab==='post'?data.posts:data.specs).some(x=>x.name===slug+'.md')){notice('이미 존재하는 파일명입니다. 목록에서 선택하세요.');return;}open(tab,slug+'.md');};
+$('new').onclick=()=>{if(!data||busy||!['post','spec'].includes(tab)||!mayLeave())return;const slug=prompt('새 문서의 영문 파일명 (예: research-award)',tab==='spec'?'award-'+today():'post-'+today());if(slug===null)return;if(!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(slug)){notice('영문 소문자, 숫자, 하이픈, 밑줄만 사용하세요.');return;}if((tab==='post'?data.posts:data.specs).some(x=>x.name===slug+'.md')){notice('이미 존재하는 파일명입니다. 목록에서 선택하세요.');return;}open(tab,slug+'.md');};
 $('ko').onclick=()=>{if(!busy&&selected&&selected.kind!=='spec'&&mayLeave())open('spec',selected.name);};
 $('en').onclick=()=>{if(!busy&&selected&&selected.kind!=='translation'&&mayLeave())open('translation',selected.name);};
 $('editor').onsubmit=e=>{e.preventDefault();change('save');};

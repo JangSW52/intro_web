@@ -1,6 +1,15 @@
 ---
 title: About
-headline: I connect technology into products people can use.
+name: Seokwoo Jang
+role: BUILDER · DEVELOPER
+headline: Hi, I’m Seokwoo Jang, a class of 2025 EECS student at Gwangju Institute of Science and Technology (GIST)!
+current: Rootive CTO
+school: Gwangju Institute of Science and Technology
+major: Electrical Engineering and Computer Science (EECS)
+location: Gwangju, South Korea
+interests: AI Agent, Computer Vision, Product Engineering, Computer Graphics
+strengths: End-to-end Product Development, AI & Vision Pipelines, Interactive Graphics
+contact: Feel free to reach out if you have any questions!
 ---
 
 ## Hello, I’m Seokwoo Jang.

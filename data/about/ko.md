@@ -1,6 +1,15 @@
 ---
 title: About
-headline: 기술을 연결해, 실제로 쓰이는 제품을 만듭니다.
+name: 장석우
+role: BUILDER · DEVELOPER
+headline: 안녕하세요, 광주과학기술원 전기전자컴퓨터공학과 25학번 장석우입니다!
+current: Rootive CTO
+school: 광주과학기술원
+major: 전기전자컴퓨터공학과
+location: 대한민국 광주
+interests: AI Agent, Computer Vision, Product Engineering, Computer Graphics
+strengths: End-to-end 제품 개발, AI·Vision 파이프라인, 인터랙티브 그래픽스
+contact: 궁금한 점 있으면 문의해 주세요!
 ---
 
 ## 안녕하세요, 장석우입니다.

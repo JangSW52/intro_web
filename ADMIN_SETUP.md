@@ -45,7 +45,7 @@ npx wrangler deploy
 ## 사용법
 
 1. https://www.jangsw.com/admin/ 접속 → 비밀번호 입력. 틀린 암호는 401, 제한 시 429/`Retry-After`가 반환됩니다.
-2. 로그인 후 블로그, 수상·활동, CV를 선택하여 기존 관리자 UI에서 편집합니다. Markdown 미리보기, 한국어/영어 번역, 삭제, GitHub 커밋, 갱신 충돌 감지 기능은 동일합니다.
+2. 로그인 후 블로그, About, 수상·활동, CV를 선택하여 기존 관리자 UI에서 편집합니다. Markdown 미리보기, 한국어/영어 번역, 삭제, GitHub 커밋, 갱신 충돌 감지 기능은 동일합니다.
 3. 작업을 마치면 헤더의 **로그아웃** 버튼으로 세션을 종료합니다. 자동 만료는 24시간입니다. GitHub Pages 배포는 GitHub 커밋 후 별도 처리되므로 즉시 반영되지 않을 수 있습니다.
 
 ## 테스트
@@ -81,3 +81,9 @@ npm run check
 - **로그인은 되지만 페이지가 404**: Worker static assets와 `/admin` + `/admin/*` 라우트를 확인합니다. 공개 Pages DNS는 손대지 않습니다.
 
 공식 문서: [Durable Objects Free](https://developers.cloudflare.com/durable-objects/platform/pricing/), [SQLite storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/), [Workers static asset authentication](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/), [Wrangler secret preservation](https://developers.cloudflare.com/workers/wrangler/commands/workers/), [GitHub App installation token](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app).
+
+## About / Blog 업데이트
+
+- 공개 블로그: `/#/blog` (검색·카테고리·상세 글).
+- 관리자 About 탭에서 한국어/영어 프로필, 소개, 연락 문구 및 추가 Markdown 소개를 각각 저장할 수 있습니다.
+- 기존 Worker를 사용하는 경우 최신 `main`을 받은 후 `npx wrangler deploy`로 관리자 UI와 API를 함께 재배포하세요. 기존 인증 Secret 및 Durable Object 설정은 변경하지 않아도 됩니다.

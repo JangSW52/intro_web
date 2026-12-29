@@ -21,7 +21,10 @@ export function validName(name) {
     /^[\p{L}\p{N}_& .–—-]+\.md$/u.test(name) && !name.startsWith('.') && !name.includes('..');
 }
 export function contentPath(kind, name) {
-  if (kind === 'cv' && ['ko.md','en.md'].includes(name)) return 'data/resume/' + name;
+  if (['cv','about'].includes(kind)) {
+    if (!['ko.md','en.md'].includes(name)) throw err(400,'Invalid language');
+    return (kind === 'cv' ? 'data/resume/' : 'data/about/') + name;
+  }
   if (!validName(name)) throw err(400, 'Invalid Markdown filename');
   if (kind === 'post') return 'data/posts/' + name;
   if (kind === 'spec') return 'data/specs/' + name;
@@ -41,7 +44,7 @@ export function metadata(content) {
 export function validateContent(kind, content) {
   if (typeof content !== 'string' || enc.encode(content).length > MAX_CONTENT) throw err(400, 'Invalid or oversized content');
   const m = metadata(content);
-  const required = {post:['title','date'],spec:['title','organization','category','date','status','updated'],translation:['title','category'],cv:['name','role']}[kind];
+  const required = {post:['title','date'],spec:['title','organization','category','date','status','updated'],translation:['title','category'],cv:['name','role'],about:['name','role','headline']}[kind];
   if (!required || required.some(k => !m[k])) throw err(400, 'Missing required fields: ' + (required || []).join(', '));
   if (['post','spec'].includes(kind) && (!/^\d{4}-\d{2}-\d{2}$/.test(m.date) || /[\[\]\r\n]/.test(m.title))) throw err(400, 'Invalid date or title');
   if (kind === 'spec' && (!/^\d{4}-\d{2}-\d{2}$/.test(m.updated) || !['completed','development','operating'].includes(m.status))) throw err(400, 'Invalid status or updated date');
@@ -81,7 +84,7 @@ const indexPath = kind => kind === 'post' ? 'data/posts/index.md' : 'data/specs/
 export async function list(api, snap) {
   const posts = readIndex(await read(api,snap,indexPath('post')));
   const specs = readIndex(await read(api,snap,indexPath('spec'))).map(x => ({...x,translation:snap.paths.has(contentPath('translation',x.name))}));
-  return {revision:snap.head,posts,specs,cv:[{name:'ko.md',title:'한국어 CV'},{name:'en.md',title:'English CV'}]};
+  return {revision:snap.head,posts,specs,cv:[{name:'ko.md',title:'한국어 CV'},{name:'en.md',title:'English CV'}],about:[{name:'ko.md',title:'한국어 About'},{name:'en.md',title:'English About'}]};
 }
 export async function mutate(api, snap, input) {
   const {kind,name,action,revision,content} = input || {};
@@ -89,9 +92,9 @@ export async function mutate(api, snap, input) {
   const path = contentPath(kind,name);
   const exists = snap.paths.has(path);
   if (!['save','delete'].includes(action)) throw err(400,'Invalid action');
-  if (kind === 'cv' && action === 'delete') throw err(400,'Keep CV file; remove sections in the editor.');
+  if (['cv','about'].includes(kind) && action === 'delete') throw err(400,'Keep the language file; remove optional sections in the editor.');
   if (kind === 'translation' && !snap.paths.has(contentPath('spec',name))) throw err(400,'Create Korean entry first');
-  if (!exists && kind !== 'cv' && kind !== 'translation' && !/^[a-z0-9][a-z0-9_-]{0,79}\.md$/.test(name)) throw err(400,'New filename must be an ASCII slug');
+  if (!exists && !['cv','about','translation'].includes(kind) && !/^[a-z0-9][a-z0-9_-]{0,79}\.md$/.test(name)) throw err(400,'New filename must be an ASCII slug');
   if (action === 'delete' && !exists) throw err(404,'File not found');
   const entry = (path, value) => ({path,mode:'100644',type:'blob',...(value === null ? {sha:null} : {content:value})});
   const meta = action === 'save' ? validateContent(kind,content) : null;
