@@ -188,3 +188,5 @@ html[lang=en] .simple-hero h1{font-size:clamp(38px,3.55vw,56px);line-height:1.08
 
 @media(min-width:701px) and (max-width:900px){.home-art{max-width:260px}}
 @media(min-width:701px) and (max-width:900px){.blog-row{grid-template-columns:130px minmax(0,1fr) 24px}}
+
+.page-hero .career-linkedin{font-size:clamp(15px,1.5vw,20px);margin-top:-8px;margin-bottom:24px}.career-linkedin a{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px}.career-linkedin a:hover{text-decoration-thickness:2px}
