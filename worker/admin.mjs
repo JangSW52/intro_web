@@ -1,4 +1,4 @@
-const REPO = 'https://api.github.com/repos/JangSW52/intro_web';
+import { github } from './github-app.mjs';
 const BRANCH = 'main';
 const MAX_CONTENT = 200000;
 const err = (status, message) => Object.assign(new Error(message), { status });
@@ -87,18 +87,6 @@ export function changeIndex(text, name, title) {
   const updated = entries.flatMap(e => e.name === name ? title === null ? [] : [{name,title}] : [e]);
   if (!found && title !== null) updated.unshift({name,title});
   return updated.map(e => '- [' + e.title + '](' + encodeURIComponent(e.name) + ')').join('\n') + '\n';
-}
-export function github(env, fetcher = fetch) {
-  if (!env.GITHUB_TOKEN) throw err(503, 'GitHub secret missing');
-  return async (path, method = 'GET', body) => {
-    const r = await fetcher(REPO + path, { method, headers: {
-      Authorization: 'Bearer ' + env.GITHUB_TOKEN, Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28', 'User-Agent':'intro-web-admin',
-      'Content-Type':'application/json'
-    }, ...(body === undefined ? {} : {body:JSON.stringify(body)}) });
-    if (!r.ok) throw err([409,422].includes(r.status) ? 409 : 502, 'GitHub request failed (' + r.status + ')');
-    return r.json();
-  };
 }
 export async function snapshot(api) {
   const ref = await api('/git/ref/heads/' + BRANCH);
