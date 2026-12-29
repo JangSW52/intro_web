@@ -27,8 +27,8 @@ function notice(text,url) {
 }
 async function api(path, payload) {
   const response = await fetch('/admin/api/' + path, {credentials:'same-origin',cache:'no-store',...(payload ? {method:'POST',headers:{'Content-Type':'application/json','X-Admin-Request':'1'},body:JSON.stringify(payload)} : {})});
-  let result;try{result=await response.json();}catch{throw Error('Access 세션 또는 서버 연결을 확인하세요.');}
-  if(!response.ok)throw Error(result.error || '요청 실패');
+  let result;try{result=await response.json();}catch{throw Error('관리자 인증 또는 서버 연결을 확인하세요.');}
+  if(!response.ok){if(response.status===401)location.replace('/admin/');throw Error(result.error || '요청 실패');}
   return result;
 }
 function setBusy(value) {
@@ -139,4 +139,10 @@ $('preview-toggle').onclick=()=>{$('preview-panel').hidden=!$('preview-panel').h
 $('theme').onclick=()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;localStorage.setItem('theme',theme);};
 document.documentElement.dataset.theme=localStorage.getItem('theme')==='dark'?'dark':'light';
 addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue='';}});
+$('logout').onclick=async()=>{
+  if(busy||!mayLeave())return;
+  setBusy(true);
+  try{await api('logout',{});location.replace('/admin/');}
+  catch(e){notice(e.message);setBusy(false);}
+};
 reload(true);

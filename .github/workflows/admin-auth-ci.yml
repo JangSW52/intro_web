@@ -1,0 +1,20 @@
+name: Admin auth checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/worker-password-auth]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test worker/*.test.mjs
+      - run: node --check admin/admin.js
+      - run: node --check admin/login.js
+      - run: npm run check

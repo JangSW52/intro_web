@@ -1,4 +1,5 @@
 import { github } from './github-app.mjs';
+import {authConfig, login, authenticated, logout, sessionCookie, clearedCookie} from './auth.mjs';
 const BRANCH = 'main';
 const MAX_CONTENT = 200000;
 const err = (status, message) => Object.assign(new Error(message), { status });
@@ -8,39 +9,12 @@ const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), 
 const decode = s => dec.decode(b64(s));
 const shaOk = s => typeof s === 'string' && /^[a-f0-9]{40}$/.test(s);
 const security = {
-  'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+  'Cache-Control': 'no-store', 'Pragma':'no-cache', 'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 };
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...security, 'Content-Type': 'application/json; charset=utf-8' } });
-}
-export async function authorize(request, env, fetcher = fetch) {
-  const issuer = env.ACCESS_ISSUER;
-  const audience = env.ACCESS_AUD;
-  const email = env.ADMIN_EMAIL;
-  if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/i.test(issuer || '') || !audience || !email)
-    throw err(503, 'Access configuration missing');
-  const token = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!token || token.length > 16000) throw err(401, 'Cloudflare Access authentication required');
-  try {
-    const [h, p, s, extra] = token.split('.');
-    if (!h || !p || !s || extra !== undefined) throw Error();
-    const header = JSON.parse(decode(h)), claims = JSON.parse(decode(p));
-    if (header.alg !== 'RS256' || !header.kid) throw Error();
-    const keys = await fetcher(issuer + '/cdn-cgi/access/certs');
-    if (!keys.ok) throw Error();
-    const jwk = (await keys.json()).keys?.find(k => k.kid === header.kid && k.kty === 'RSA');
-    if (!jwk) throw Error();
-    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-    if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(s), enc.encode(h + '.' + p))) throw Error();
-    const now = Math.floor(Date.now() / 1000);
-    if (claims.iss !== issuer || !Array.isArray(claims.aud) || !claims.aud.includes(audience) ||
-        !Number.isFinite(claims.exp) || claims.exp <= now ||
-        (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > now)) ||
-        typeof claims.email !== 'string' || claims.email.toLowerCase() !== email.toLowerCase()) throw Error();
-    return claims.email;
-  } catch { throw err(403, 'Access token rejected'); }
 }
 export function validName(name) {
   return typeof name === 'string' && name.length <= 180 && name !== 'index.md' &&
@@ -135,42 +109,88 @@ export async function mutate(api, snap, input) {
   await api('/git/refs/heads/' + BRANCH,'PATCH',{sha:commit.sha,force:false});
   return {revision:commit.sha,commitUrl:'https://github.com/JangSW52/intro_web/commit/' + commit.sha};
 }
+function checkMutation(request, url) {
+  if (request.headers.get('Origin') !== url.origin ||
+      !/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type') || '') ||
+      request.headers.get('X-Admin-Request') !== '1') throw err(403, 'Invalid request origin or headers');
+}
+async function bodyJson(request, maxSize = 500000) {
+  const declared = request.headers.get('Content-Length');
+  if (declared && Number(declared) > maxSize) throw err(413, 'Request too large');
+  const raw = await request.text();
+  if (enc.encode(raw).length > maxSize) throw err(413, 'Request too large');
+  try { return JSON.parse(raw); } catch { throw err(400, 'Invalid JSON'); }
+}
+async function assetResponse(request, env, url, file) {
+  const response = await env.ASSETS.fetch(new Request(new URL(file, url), {method:request.method}));
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(security)) headers.set(key, value);
+  return new Response(response.body, {status:response.status, headers});
+}
 export async function handle(request, env, fetcher = fetch) {
   try {
     const url = new URL(request.url);
-    if (url.protocol !== 'https:' || url.hostname !== 'www.jangsw.com') throw err(404,'Not found');
-    await authorize(request,env,fetcher);
-    if (url.pathname === '/admin') return new Response(null,{status:308,headers:{...security,Location:'/admin/'}});
-    if (url.pathname.startsWith('/admin/api/')) {
-      const api = github(env,fetcher);
-      if (request.method === 'POST') {
-        if (request.headers.get('Origin') !== url.origin || !/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type') || '') || request.headers.get('X-Admin-Request') !== '1')
-          throw err(403,'Invalid request origin or headers');
-        if (url.pathname !== '/admin/api/change') throw err(404,'Not found');
-        if (Number(request.headers.get('Content-Length')) > 500000) throw err(413,'Request too large');
-        const raw = await request.text();
-        if (enc.encode(raw).length > 500000) throw err(413,'Request too large');
-        let input;
-        try { input = JSON.parse(raw); } catch { throw err(400,'Invalid JSON'); }
-        return json(await mutate(api,await snapshot(api),input));
+    if (url.protocol !== 'https:' || url.host !== 'www.jangsw.com' ||
+        !(url.pathname === '/admin' || url.pathname.startsWith('/admin/'))) throw err(404, 'Not found');
+    if (url.pathname === '/admin') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') throw err(405, 'Method not allowed');
+      return new Response(null, {status:308, headers:{...security, Location:'/admin/'}});
+    }
+    // Missing secrets or Durable Object configuration must never permit login.
+    authConfig(env);
+    if (url.pathname === '/admin/api/login') {
+      if (request.method !== 'POST') throw err(405, 'Method not allowed');
+      checkMutation(request, url);
+      const input = await bodyJson(request, 8192);
+      const result = await login(env, input?.password);
+      if (!result.ok) {
+        const response = json({error:result.status === 429 ? '로그인 시도가 제한되었습니다. 15분 후 다시 시도하세요.' : '비밀번호가 올바르지 않습니다.'}, result.status);
+        if (result.retryAfter) response.headers.set('Retry-After', String(result.retryAfter));
+        return response;
       }
-      if (request.method !== 'GET') throw err(405,'Method not allowed');
-      if (url.pathname === '/admin/api/list') return json(await list(api,await snapshot(api)));
+      const response = json({ok:true});
+      response.headers.set('Set-Cookie', sessionCookie(result.token));
+      return response;
+    }
+    if (url.pathname === '/admin/api/logout') {
+      if (request.method !== 'POST') throw err(405, 'Method not allowed');
+      checkMutation(request, url);
+      await logout(request, env);
+      const response = json({ok:true});
+      response.headers.set('Set-Cookie', clearedCookie());
+      return response;
+    }
+    if (url.pathname.startsWith('/admin/api/')) {
+      if (!await authenticated(request, env)) throw err(401, 'Administrator login required');
+      if (request.method === 'POST') {
+        checkMutation(request, url);
+        if (url.pathname !== '/admin/api/change') throw err(404,'Not found');
+        const input = await bodyJson(request);
+        const api = github(env, fetcher);
+        return json(await mutate(api, await snapshot(api), input));
+      }
+      if (request.method !== 'GET') throw err(405, 'Method not allowed');
+      const api = github(env, fetcher);
+      if (url.pathname === '/admin/api/list') return json(await list(api, await snapshot(api)));
       if (url.pathname === '/admin/api/file') {
         const snap = await snapshot(api), kind = url.searchParams.get('kind'), name = url.searchParams.get('name');
-        return json({revision:snap.head,content:await read(api,snap,contentPath(kind,name),true)});
+        return json({revision:snap.head, content:await read(api, snap, contentPath(kind, name), true)});
       }
-      throw err(404,'Not found');
+      throw err(404, 'Not found');
     }
-    if (request.method !== 'GET' && request.method !== 'HEAD') throw err(405,'Method not allowed');
-    const assets = {'/admin/':'/index.html','/admin/admin.js':'/admin.js','/admin/admin.css':'/admin.css'};
-    const asset = assets[url.pathname]; if (!asset) throw err(404,'Not found');
-    const response = await env.ASSETS.fetch(new Request(new URL(asset,url),{method:request.method}));
-    const headers = new Headers(response.headers);
-    for (const [k,v] of Object.entries(security)) headers.set(k,v);
-    return new Response(response.body,{status:response.status,headers});
-  } catch(e) {
-    return json({error:e.status ? e.message : 'Unexpected server error'},e.status || 500);
+    if (request.method !== 'GET' && request.method !== 'HEAD') throw err(405, 'Method not allowed');
+    const publicAssets = {'/admin/admin.css':'/admin.css', '/admin/login.js':'/login.js'};
+    if (publicAssets[url.pathname]) return assetResponse(request, env, url, publicAssets[url.pathname]);
+    const protectedAssets = {'/admin/admin.js':'/admin.js'};
+    if (url.pathname === '/admin/') {
+      return assetResponse(request, env, url, await authenticated(request, env) ? '/index.html' : '/login.html');
+    }
+    if (!protectedAssets[url.pathname]) throw err(404, 'Not found');
+    if (!await authenticated(request, env)) throw err(401, 'Administrator login required');
+    return assetResponse(request, env, url, protectedAssets[url.pathname]);
+  } catch (e) {
+    return json({error:e.status ? e.message : 'Unexpected server error'}, e.status || 500);
   }
 }
+export { AdminAuth } from './auth.mjs';
 export default {fetch(request, env) { return handle(request, env); }};
