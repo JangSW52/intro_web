@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Content admin · SEOKWOO</title>
+<link rel="stylesheet" href="/admin/admin.css"><script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/">SEOKWOO <span>/ ADMIN</span></a><div class="header-actions"><a href="/" target="_blank" rel="noopener">웹사이트 ↗</a><button id="theme" type="button" aria-label="테마 변경">◐</button></div></header>
+<main>
+<div class="hero"><div><h1>콘텐츠 관리</h1><p>블로그, 수상·활동 이력, CV를 수정하고 GitHub에 게시하세요.</p></div><button id="reload" type="button">새로고침</button></div>
+<div id="notice" role="status" aria-live="polite">연결 확인 중...</div>
+<div class="tabs" role="group" aria-label="콘텐츠 종류"><button data-kind="post" aria-pressed="true">블로그</button><button data-kind="spec" aria-pressed="false">수상·활동</button><button data-kind="cv" aria-pressed="false">CV</button></div>
+<div class="layout">
+<aside><div class="side-head"><h2 id="list-title">블로그</h2><button id="new" type="button">+ 추가</button></div><label class="search-label" for="search">검색</label><input id="search" type="search" placeholder="제목 검색"><div id="items"></div></aside>
+<section class="workspace" aria-label="콘텐츠 편집">
+<div id="empty">목록에서 편집할 콘텐츠를 선택하거나 추가하세요.</div>
+<form id="editor" hidden>
+<div class="editor-head"><div><h2 id="document-title">편집</h2><small id="filename"></small></div><div class="languages" id="languages" hidden><button type="button" id="ko">한국어</button><button type="button" id="en">English</button></div></div>
+<div id="fields" class="fields"></div>
+<label for="body">본문 (Markdown)</label><textarea id="body" rows="15" spellcheck="false"></textarea>
+<p class="hint">제목, 목록, 링크, 이미지 및 굵은 글씨를 Markdown으로 작성합니다. CV 항목은 본문에서 추가하거나 삭제할 수 있습니다.</p>
+<div class="actions"><button type="button" id="remove" class="danger">삭제</button><button type="button" id="preview-toggle">미리보기</button><button type="submit" class="primary" id="save">저장 및 게시</button></div>
+<section id="preview-panel" hidden><h2>미리보기</h2><p class="hint">텍스트 기반 Markdown 미리보기 · 실제 공개 사이트의 스타일과 이미지 배치는 다를 수 있습니다.</p><article id="preview"></article></section>
+</form>
+</section>
+</div>
+</main>
+</body></html>
