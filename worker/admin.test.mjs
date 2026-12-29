@@ -28,7 +28,7 @@ test('API fails closed, disallows alternate hostname and CSRF',async()=>{
  assert.equal((await handle(req('/admin/api/list'),env,certs)).status,401);
  assert.equal((await handle(new Request('https://other.com/admin/api/list'),env,certs)).status,404);
  const token=await jwt();
- const r=await handle(req('/admin/api/change',{method:'POST',headers:{'Cf-Access-Jwt-Assertion':token,Origin:'https://evil.example','Content-Type':'application/json','X-Admin-Request':'1'},body:'{}'}),{...env,GITHUB_TOKEN:'not-real'},certs);
+ const r=await handle(req('/admin/api/change',{method:'POST',headers:{'Cf-Access-Jwt-Assertion':token,Origin:'https://evil.example','Content-Type':'application/json','X-Admin-Request':'1'},body:'{}'}),env,certs);
  assert.equal(r.status,403);
 });
 test('paths allow existing Unicode filenames and reject traversal, index, and code',()=>{

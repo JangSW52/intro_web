@@ -2,12 +2,14 @@
 
 공개 사이트는 기존 GitHub Pages 그대로 유지합니다. /admin 및 /admin/*만 Cloudflare Worker로 전달합니다. DB는 필요 없습니다. Worker와 Access 무료 플랜의 사용량·정책 한도 내에서 사용하세요. 기존 도메인 비용은 별도입니다.
 
-## 1. GitHub 인증
+## 1. GitHub App 인증 (PAT 불필요)
 
-1. GitHub Settings → Developer settings → Personal access tokens → Fine-grained tokens.
-2. Resource owner는 JangSW52, Repository access는 Only select repositories → intro_web.
-3. Repository permissions: Contents: Read and write (Metadata read는 자동). 만료일을 지정하세요.
-4. 토큰을 복사한 후 아래 Worker secret 명령의 입력 프롬프트에만 붙여넣으세요. 파일, 프런트엔드, 채팅, 커밋에 넣지 마세요.
+1. GitHub → Settings → Developer settings → GitHub Apps → New GitHub App. 직접 주소: https://github.com/settings/apps/new
+2. GitHub App name: 전역에서 유일한 이름(예: seokwoo-portfolio-admin-52). Homepage URL: https://www.jangsw.com. Callback URL, Device Flow, Setup URL은 필요 없습니다. Webhook의 Active 체크를 해제합니다.
+3. Repository permissions에서 Contents: Read and write만 허용합니다. Metadata read는 자동입니다. 다른 권한은 추가하지 마세요. Where can this GitHub App be installed? → Only on this account. Create GitHub App.
+4. 생성된 App의 General 화면에서 App ID(숫자)를 확인하고 Private keys → Generate a private key를 클릭해 PEM 파일을 다운로드합니다. 이 키가 장기 자격 증명입니다. 공개 저장소, 프런트엔드, 채팅에 넣지 마세요.
+5. 왼쪽 Install App → JangSW52 계정의 Install → Only select repositories → intro_web → Install. 설치 ID는 따로 입력할 필요 없습니다. Worker가 해당 저장소의 설치 정보를 자동으로 조회합니다.
+6. 사용자가 GitHub에 별도 로그인할 필요는 없습니다. Cloudflare Access가 관리자 인증을 담당하고, Worker는 GitHub App JWT를 서버에서 서명한 뒤 intro_web의 Contents 권한만 가진 1시간짜리 installation token을 자동 생성·갱신합니다. 토큰은 Worker 메모리에만 캐시됩니다. GitHub App 키를 폐기/회전하거나 설치를 제거하면 재설정해야 합니다.
 
 ## 2. Cloudflare DNS 및 Access
 
@@ -23,12 +25,13 @@
 
     npx wrangler login
     npx wrangler deploy
-    npx wrangler secret put GITHUB_TOKEN
+    npx wrangler secret put GITHUB_APP_ID
+    Get-Content -Raw "C:\path\to\downloaded-private-key.pem" | npx wrangler secret put GITHUB_APP_PRIVATE_KEY
     npx wrangler secret put ACCESS_ISSUER
     npx wrangler secret put ACCESS_AUD
     npx wrangler secret put ADMIN_EMAIL
 
-각 명령의 프롬프트에 1~2단계 값을 입력하세요. wrangler.toml에는 실제 secret을 작성하지 않습니다. 초기 deploy 시에는 Access 설정이 비어 있어 Worker가 요청을 거부합니다. 설정 완료 후 www.jangsw.com/admin/에 접속하세요. 재배포 시 secret이 유지되는지 대시보드에서 확인하세요. workers.dev 및 preview URL은 비활성화하며 Worker에서도 호스트를 확인합니다.
+GITHUB_APP_ID에는 App ID 숫자를 입력합니다. 위 PowerShell 명령의 PEM 경로를 다운로드한 실제 파일 경로로 변경하세요. PEM 파일의 전체 내용을 파이프로 안전하게 전달합니다. 나머지 명령의 프롬프트에는 2단계 값을 입력하세요. 이전 PAT 버전이 이미 배포되어 있다면 새 App 방식이 정상 작동하는 것을 확인한 후 `npx wrangler secret delete GITHUB_TOKEN`으로 기존 secret을 삭제하고 GitHub에서 기존 PAT를 폐기하세요. wrangler.toml에는 실제 secret을 작성하지 않습니다. 초기 deploy 시에는 Access 설정이 비어 있어 Worker가 요청을 거부합니다. 설정 완료 후 www.jangsw.com/admin/에 접속하세요. 재배포 시 secret이 유지되는지 대시보드에서 확인하세요. workers.dev 및 preview URL은 비활성화하며 Worker에서도 호스트를 확인합니다.
 
 ## 4. 사용법
 
@@ -41,7 +44,7 @@
 
 ## 5. 검증
 
-    node --test worker/admin.test.mjs
+    node --test worker/*.test.mjs
     node --check admin/admin.js
     npm run check
 
@@ -52,3 +55,5 @@
 - https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/
 - https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
 - https://docs.github.com/en/rest/git/trees
+- https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app
+- https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app
